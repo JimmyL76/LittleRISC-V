@@ -17,13 +17,15 @@ SRCS    = start.s main.c
 BUILD_DIR = Build
 
 # --- Compiler Flags ---
-# -march=rv32i  : use the base 32-bit integer architecture (no float/multiply)
+# -march=rv32i_zmmul : base 32-bit integer architecture plus hardware mul. the cpu has no divide,
+#                      so / and % still go through libgcc in software (-lgcc below). plain rv32im
+#                      would emit div and rem instructions that this cpu does not implement
 # -mabi=ilp32   : use 32-bit integer ABI
 # -nostdlib     : do not use standard C libraries (printf, etc.)
 # -T link.ld    : use our custom memory map
 # -g            : generate debug info (for the .dump file)
 # -O0           : turn off optimization (makes debugging easier)
-CFLAGS  = -march=rv32i -mabi=ilp32 -nostdlib -T link.ld -g -O0
+CFLAGS  = -march=rv32i_zmmul -mabi=ilp32 -nostdlib -T link.ld -g -O0
 
 # # --- Python Uploader Settings ---
 # UPLOAD_SCRIPT = UART.py
@@ -40,7 +42,7 @@ $(BUILD_DIR):
 # 1. Compile ELF (executable)
 $(BUILD_DIR)/$(TARGET).elf: $(SRCS) | $(BUILD_DIR) # check that build dir exists
 	$(CC) $(CFLAGS) -o $@ $^ -lgcc
-# lgcc handles multiply using GCC math library
+# lgcc handles divide and modulo using GCC math library
 
 # 2. Extract Binary (FPGA machine code)
 $(BUILD_DIR)/$(TARGET).bin: $(BUILD_DIR)/$(TARGET).elf
