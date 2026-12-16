@@ -177,14 +177,15 @@ module risc_v #(parameter STEP_SIZE = 10)(
     // every other instr gets rd or PC after execute
         
     // 0 add, 1 sub, 2 xor, 3 or, 4 and, 5 lshf R, 6 rshf R, 7 rshf R arith
-    // 8 SLT (and U), 9 LUI, 10 AUIPC
+    // 8 SLT (and U), 9 LUI, 10 MUL (RV32M mul, low 32 bits of rs1 * rs2)
     // U-type done with ImmLogic (lshf_12, add + lshf_12) 
     logic [3:0] ALUK;
     always_comb begin
         ALUK = 0; // default value
         if ((opcode == R) || (opcode == I_AR)) begin
             case(funct3)
-                0: if ((opcode == R) && (funct7 == 7'h20)) ALUK = 1; // else=default
+                0: if ((opcode == R) && (funct7 == 7'h20)) ALUK = 1;
+                   else if ((opcode == R) && (funct7 == 7'h01)) ALUK = 10; // mul, else=default (add)
                 1: ALUK = 5; // lshf
                 2, 3: ALUK = 8; // SLT
                 4: ALUK = 2; // xor
@@ -285,6 +286,7 @@ module risc_v #(parameter STEP_SIZE = 10)(
                 else alu_result = ($signed(alu_rs1) < $signed(alu_rs2)) ? 1 : 0;
             end
             9: alu_result = alu_rs2;
+            10: alu_result = alu_rs1 * alu_rs2; // mul, low 32 bits
             default: alu_result = 32'bx;
         endcase
     end
@@ -482,6 +484,16 @@ module risc_v #(parameter STEP_SIZE = 10)(
         end
         end
     end
+
+    // only mul of RV32M is implemented. mulh, mulhsu, mulhu, div, divu, rem and remu share the R-type
+    // encoding with funct7 = 1 and would otherwise run silently as sll, slt, sltu, xor, srl, or and and
+    // V_E is set when the decoded instr really moves on to execute, so stalled and wrong-path instrs are ignored
+`ifndef SYNTHESIS
+    always @(posedge CLK) begin
+        if (clk_cpu && !Pause && decode.valid && V_E && (opcode == R) && (funct7 == 7'h01) && (funct3 != 3'b000))
+            $error("risc_v: unsupported RV32M instruction %h at pc %h, only mul is implemented", decode.instr, decode.pc);
+    end
+`endif
 
     // end when writeback instr is all 0s
     logic [1:0] Finish_Ctr;

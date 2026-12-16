@@ -11,7 +11,7 @@
 // Coverage:
 //   - zero, one, negative, maximum and minimum operands, and products that overflow
 //   - back-to-back dependent muls, with 0, 1, 2 and 4 instructions between producer and consumer
-//   - rd equal to rs1, and rd equal to x0
+//   - rd equal to rs1
 //   - a mul result used at once as store data and by add and sub
 //   - a load feeding a mul, on rs1 and on rs2 (load-use stall)
 //
@@ -164,12 +164,8 @@ module tb_cpu_mul;
         mul(15, 15, 16);
         store_result(15, "rd == rs1", 32'd42);
 
-        // rd equal to x0 is discarded
+        // x0 as a destination is covered by tb_cpu_x0, which tests the register file and forwarding
         li(17, 32'd5);
-        mul(0, 17, 17);
-        add(18, 0, 17);                                     // x0 must still read 0
-        store_result(0,  "mul into x0 leaves x0 at 0", 32'd0);
-        store_result(18, "x0 + 5 after mul into x0", 32'd5);
 
         // result used at once as store data, and by add and sub
         mul(19, 17, 17);                                    // 25
@@ -228,7 +224,7 @@ module tb_cpu_mul;
         for (int i = 0; i < res_exp.size(); i++)
             check(res_name[i], dut.D_MEM.RAM[i], res_exp[i]);
         check("scratch word holds the stored -3", dut.D_MEM.RAM[SCRATCH_OFF / 4], 32'hFFFF_FFFD);
-        check("x0 is still zero", dut.CPU.registers.REG[0], 32'd0);
+
 
         $display("program: %0d instructions, %0d results checked", prog.size(), res_exp.size());
         $display("========================================");

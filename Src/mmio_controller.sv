@@ -25,7 +25,7 @@ module mmio_controller(
 
     // write logic
     logic [31:0] data_out;
-    logic in_mmio_range; assign in_mmio_range = (mem_addr[15] == 1'b1);
+    logic in_mmio_range; assign in_mmio_range = (mem_addr[15:12] == 4'h8); // claims only 0x8000-0x8FFF so 0x9000 and up is free for other peripherals
     logic MMIO_drive; assign MMIO_drive = (!mem_we && in_mmio_range); // signals when driving MMIO data lines
 
     assign debug_mem_data = (MMIO_drive) ? data_out : 32'bZ; 
