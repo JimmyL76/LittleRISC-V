@@ -51,7 +51,7 @@ module REG #(parameter int R_IO_NUM = 1)(CLK, LdR, RD, RS1, RS2, DataR, ReadReg1
     // hardware R0 to 0
     REG[0] <= 0;
 
-    if (LdR == 1'b1)
+    if ((LdR == 1'b1) && (RD != 5'd0)) // x0 is never written
       REG[RD] <= DataR[31:0];
 
     ReadReg1 <= REG[RS1];

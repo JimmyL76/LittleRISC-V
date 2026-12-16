@@ -394,12 +394,13 @@ module risc_v #(parameter STEP_SIZE = 10)(
     
     // dependency logic
     logic stall;
-    wire e1_match = (RS1 == execute.rdid) && execute.valid && execute.contr.m_store.w_store.LdReg;
-    wire m1_match = (RS1 == memory.rdid) && memory.valid && memory.contr.w_store.LdReg;
-    wire w1_match = (RS1 == writeback.rdid) && writeback.valid && writeback.contr.LdReg;
-    wire e2_match = (RS2 == execute.rdid) && execute.valid && execute.contr.m_store.w_store.LdReg;
-    wire m2_match = (RS2 == memory.rdid) && memory.valid && memory.contr.w_store.LdReg;
-    wire w2_match = (RS2 == writeback.rdid) && writeback.valid && writeback.contr.LdReg;
+    // x0 is hardwired to zero, so a write to it must never be forwarded to a later read (jal x0 is a plain j)
+    wire e1_match = (RS1 != 5'd0) && (RS1 == execute.rdid) && execute.valid && execute.contr.m_store.w_store.LdReg;
+    wire m1_match = (RS1 != 5'd0) && (RS1 == memory.rdid) && memory.valid && memory.contr.w_store.LdReg;
+    wire w1_match = (RS1 != 5'd0) && (RS1 == writeback.rdid) && writeback.valid && writeback.contr.LdReg;
+    wire e2_match = (RS2 != 5'd0) && (RS2 == execute.rdid) && execute.valid && execute.contr.m_store.w_store.LdReg;
+    wire m2_match = (RS2 != 5'd0) && (RS2 == memory.rdid) && memory.valid && memory.contr.w_store.LdReg;
+    wire w2_match = (RS2 != 5'd0) && (RS2 == writeback.rdid) && writeback.valid && writeback.contr.LdReg;
     always_comb begin
         LdPC = 1; Ld_D = 1; V_D = 1; Ld_E = 1; V_E = 1; V_M = 1; V_W = 1;
         TargetPC_E = 32'bx; 
